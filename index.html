@@ -162,6 +162,8 @@ const B = KINDS.map((kind, i) => {
   return {i, kind, x, y, w:2, d:3, lock, lv, st: ZNA9.at(r), h: lock ? 12 : (kind === 'dar' ? 58 + (i * 13) % 28 : 62) + (lv - 1) * 16, wall: WALLS.at(i % WALLS.length), door:[x, y + 3]};
 });
 const owner = i => SOKKAN.find(s => s.home === i);
+const LAMPS = B.filter(b => !b.lock && b.i % 2 === 0).sort((a, c) => Math.hypot(a.x - 5, a.y - 2) - Math.hypot(c.x - 5, c.y - 2)).map(b => b.i);
+const lampOn = b => state.lampsLit === Infinity || LAMPS.indexOf(b.i) > -1 && LAMPS.indexOf(b.i) < state.lampsLit;
 
 // ---------- characters ----------
 const people = [...SOKKAN, MQ].map((s, i) => {
@@ -184,7 +186,7 @@ function bfs(sx, sy, tx, ty) {
   return out;
 }
 const rnd = a => a.at(Math.floor(Math.random() * a.length));
-const state = {time:'day', ev:'normal', follow:null, cine:false, chatter:true, title:'', manual:false};
+const state = {time:'day', ev:'normal', follow:null, cine:false, chatter:true, title:'', manual:false, lampsLit:Infinity};
 
 function pickTarget(p) {
   if (p.hold) return p.hold;
@@ -287,11 +289,11 @@ function drawBuilding(b) {
     ctx.fillStyle = o ? job(o.k).c : b.kind === 'mqaddem' ? '#1E1A17' : '#6B4A2E'; archP(32, 18, 32); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.25)'; for (const [u, v] of [[27,-14],[37,-14],[27,-22],[37,-22]]) ctx.fillRect(u, v, 1.6, 1.6);
     ctx.fillStyle = '#2E6B4A'; ctx.fillRect(20, -40, 24, 3);
-    const win = lit() ? '#F0C060' : '#3A302A';
+    const win = lit() && state.lampsLit === Infinity ? '#F0C060' : '#3A302A';
     for (const u of [12, 52]) { ctx.fillStyle = '#2E6B4A'; ctx.fillRect(u - 6, -h + 16, 12, 16); ctx.fillStyle = win; ctx.fillRect(u - 4, -h + 18, 8, 12); }
     if (b.kind === 'mqaddem') { ctx.fillStyle = '#E0A73A'; ctx.fillRect(8, -h + 36, 48, 11); ctx.fillStyle = '#1E1A17'; ctx.font = '700 8px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText("L'MQADDEM", 32, -h + 44.5); }
   }
-  if (b.i % 2 === 0) { ctx.fillStyle = '#3A2A1E'; ctx.fillRect(2, -50, 6, 2); ctx.fillStyle = '#9A7A3A'; ctx.beginPath(); ctx.moveTo(2, -48); ctx.lineTo(8, -48); ctx.lineTo(7, -40); ctx.lineTo(3, -40); ctx.closePath(); ctx.fill(); ctx.fillStyle = lit() ? '#FFD36B' : '#6B5A3A'; ctx.fillRect(3.5, -46, 3, 5); }
+  if (b.i % 2 === 0) { ctx.fillStyle = '#3A2A1E'; ctx.fillRect(2, -50, 6, 2); ctx.fillStyle = '#9A7A3A'; ctx.beginPath(); ctx.moveTo(2, -48); ctx.lineTo(8, -48); ctx.lineTo(7, -40); ctx.lineTo(3, -40); ctx.closePath(); ctx.fill(); ctx.fillStyle = lit() && lampOn(b) ? '#FFD36B' : '#6B5A3A'; ctx.fillRect(3.5, -46, 3, 5); }
   cornice(64, h);
   ctx.restore();
   // east face
@@ -305,7 +307,7 @@ function drawBuilding(b) {
     ctx.fillStyle = '#1F6B5C'; ctx.fillRect(14, -h + 16, 70, 30);
     ctx.fillStyle = '#F3EADB'; ctx.font = '700 7.5px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(SPONSOR, 49, -h + 34);
   } else {
-    const win = lit() ? '#E8B550' : '#3A302A';
+    const win = lit() && state.lampsLit === Infinity ? '#E8B550' : '#3A302A';
     for (const u of [30, 66]) { ctx.fillStyle = '#2E6B4A'; ctx.fillRect(u - 6, -h + 16, 12, 16); ctx.fillStyle = win; ctx.fillRect(u - 4, -h + 18, 8, 12); }
   }
   cornice(96, h);
@@ -356,17 +358,19 @@ function drawGarlands() {
   }
 }
 function lights() {
-  const dark = state.ev === 'do' ? .82 : state.time === 'night' ? .6 : state.time === 'dusk' ? .28 : 0;
+  const dark = state.ev === 'do' ? .82 : state.time === 'night' ? (state.lampsLit === Infinity ? .6 : .74) : state.time === 'dusk' ? .28 : 0;
   if (!dark) return;
   if (state.time === 'dusk' && state.ev !== 'do') { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(150,60,40,.18)'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
-  lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.globalCompositeOperation = 'source-over';
+  lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.globalCompositeOperation = 'source-over'; lctx.clearRect(0, 0, lc.width, lc.height);
   lctx.fillStyle = state.time === 'dusk' && state.ev !== 'do' ? `rgba(70,25,40,${dark})` : `rgba(8,10,28,${dark})`; lctx.fillRect(0, 0, lc.width, lc.height);
   lctx.globalCompositeOperation = 'destination-out';
   const glow = (X, Y, r) => { const [sx, sy] = toScreen(X, Y), R = r * cam.z * dpr, g = lctx.createRadialGradient(sx * dpr, sy * dpr, 0, sx * dpr, sy * dpr, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lctx.fillStyle = g; lctx.beginPath(); lctx.arc(sx * dpr, sy * dpr, R, 0, 7); lctx.fill(); };
   if (state.ev === 'do') { for (const p of people) { const [X, Y] = iso(p.gx, p.gy); glow(X, Y - 20, 34); } }
   else {
-    for (const b of B) { if (b.lock) continue; const [X, Y] = iso(b.x, b.y + b.d); if (b.i % 2 === 0) glow(X + 5, Y + 2.5 - 44, 85); glow(X + 32, Y + 16 - 16, 40); }
-    const [fx, fy] = iso(10, 12.5); glow(fx, fy - 10, 90);
+    const all = state.lampsLit === Infinity;
+    for (const b of B) { if (b.lock) continue; const [X, Y] = iso(b.x, b.y + b.d); if (b.i % 2 === 0 && lampOn(b)) glow(X + 5, Y + 2.5 - 44, 85); if (all) glow(X + 32, Y + 16 - 16, 40); }
+    if (all) { const [fx, fy] = iso(10, 12.5); glow(fx, fy - 10, 90); }
+    else for (const p of people) { const [X, Y] = iso(p.gx, p.gy); glow(X, Y - 20, 30); }
     if (state.ev === '3ers') { const [X, Y] = iso(12, 12); glow(X, Y - 40, 200); }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lc, 0, 0);
@@ -519,6 +523,8 @@ window.DERB = {
   place: (u, gx, gy) => { const p = P(u); if (p) { p.gx = gx + .5; p.gy = gy + .5; p.path = []; p.hold = [gx, gy]; p.wait = 99; } },
   free: u => { for (const p of people) if (!u || p.u === u) { p.hold = null; p.wait = .5; } },
   manual: on => { state.manual = on; },
+  lamps: n => { state.lampsLit = n; },
+  LAMPS,
   tick: dt => { update(dt); render(); }
 };
 
