@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Derb Ennass</title>
 <meta name="claude:search" content="Derb Ennass is a small open-world old Moroccan neighbourhood in the style of the Habous quarter, drawn in isometric view, where Instagram followers live as little characters with their usernames and jobs. Visitors search their username so the camera follows their character, tap people and houses to see who lives there, and read how to join. It looks like a cosy life-sim or city-builder with whitewashed arcades, green tiled cornices, wooden doors, brass lanterns and a fountain square.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Cairo:wght@600;700&family=Rubik:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:dark;--night:#17120F;--panel:rgba(23,18,15,.88);--jir:#F3EADB;--ink:#1E1A17;--terra:#B04723;--zel:#1F6B5C;--gold:#E0A73A;--soft:#C9BCAA}
 *{box-sizing:border-box;min-width:0}
@@ -94,15 +94,15 @@ body.cine .ui,body.cine .msg{display:none}
 {
 // ===================== DATA =====================
 const JOBS = [
-  {k:'hanout', n:"Moul l-hanout", s:1, c:'#B04723'},
-  {k:'qahwa', n:"Moul l-qahwa", s:1, c:'#1F6B5C'},
-  {k:'ferran', n:'Ferran', s:1, c:'#B9822A'},
-  {k:'hammam', n:"Moul l-hammam", s:1, c:'#2F6E8C'},
-  {k:'coiffeur', n:'Coiffeur', s:1, c:'#7A4E8C'},
-  {k:'tbib', n:'Tbib dyal derb', s:1, c:'#3E7D46'},
-  {k:'3sas', n:'3sas', s:3, c:'#4A413A'},
-  {k:'tlmid', n:'Tlmid', s:5, c:'#C0563A'},
-  {k:'jar', n:'Jar', s:10, c:'#6B5D50'}
+  {k:'hanout', ar:'الحانوت', n:"Moul l-hanout", s:1, c:'#B04723'},
+  {k:'qahwa', ar:'القهوة', n:"Moul l-qahwa", s:1, c:'#1F6B5C'},
+  {k:'ferran', ar:'الفرّان', n:'Ferran', s:1, c:'#B9822A'},
+  {k:'hammam', ar:'الحمّام', n:"Moul l-hammam", s:1, c:'#2F6E8C'},
+  {k:'coiffeur', ar:'الحلاق', n:'Coiffeur', s:1, c:'#7A4E8C'},
+  {k:'tbib', ar:'الطبيب', n:'Tbib dyal derb', s:1, c:'#3E7D46'},
+  {k:'3sas', ar:'العساس', n:'3sas', s:3, c:'#4A413A'},
+  {k:'tlmid', ar:'التلميذ', n:'Tlmid', s:5, c:'#C0563A'},
+  {k:'jar', ar:'الجار', n:'Jar', s:10, c:'#6B5D50'}
 ];
 const KINDS = [
   'hanout','qahwa','dar','dar','ferran','dar','dar','hammam',
@@ -124,7 +124,7 @@ const COLORS = {byed:'#F3EADB', k7el:'#2A2420', '7mer':'#B83A2E', khder:'#2F7A4F
 // lvl: 1 = dar 3adiya, 2 = dar mzyana (sta7 b ghras), 3 = riad (9obba khdra) -> upgrade l comments li 3jbouna
 const SOKKAN = [];
 const STAR = ''; // username dyal star dyal simana (khawi = '?')
-const SPONSOR = 'BLASSA L L-I3LAN';
+const SPONSOR = 'بلاصة للإشهار';
 const MQ = {u:"L'Mqaddem", n:"Wld l'Mqaddem", k:'mqaddem', t:'Ana 3arf.', home:23, look:{c:'#1E1A17', h:'none', s:'#C68B59', gold:1}};
 const LINES = {
   normal:['Ana 3arf.','Ach kayn?','Salam a jiran!','Fin ghadi?'],
@@ -186,7 +186,7 @@ function bfs(sx, sy, tx, ty) {
   return out;
 }
 const rnd = a => a.at(Math.floor(Math.random() * a.length));
-const state = {time:'day', ev:'normal', follow:null, cine:false, chatter:true, title:'', manual:false, lampsLit:Infinity};
+const state = {time:'day', ev:'normal', follow:null, cine:false, chatter:true, title:'', manual:false, lampsLit:Infinity, qmarks:false};
 
 function pickTarget(p) {
   if (p.hold) return p.hold;
@@ -283,7 +283,7 @@ function drawBuilding(b) {
     ctx.fillStyle = '#3A2A1E'; archP(14, 16, 34); ctx.fill(); archP(50, 16, 34); ctx.fill();
     ctx.fillStyle = shop.c; archP(32, 14, 30); ctx.fill();
     ctx.fillStyle = '#6B4A2E'; ctx.fillRect(6, -h + 14, 52, 13);
-    ctx.fillStyle = '#F3EADB'; ctx.font = '700 8.5px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(shop.n.replace('Moul ', '').toUpperCase(), 32, -h + 23.5);
+    ctx.fillStyle = '#F3EADB'; ctx.font = '700 10px "Reem Kufi",Cairo,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(shop.ar, 32, -h + 24);
     ctx.fillStyle = '#2E6B4A'; ctx.beginPath(); ctx.moveTo(2, -40); ctx.lineTo(62, -40); ctx.lineTo(58, -46); ctx.lineTo(6, -46); ctx.closePath(); ctx.fill();
   } else {
     ctx.fillStyle = o ? job(o.k).c : b.kind === 'mqaddem' ? '#1E1A17' : '#6B4A2E'; archP(32, 18, 32); ctx.fill();
@@ -291,7 +291,7 @@ function drawBuilding(b) {
     ctx.fillStyle = '#2E6B4A'; ctx.fillRect(20, -40, 24, 3);
     const win = lit() && state.lampsLit === Infinity ? '#F0C060' : '#3A302A';
     for (const u of [12, 52]) { ctx.fillStyle = '#2E6B4A'; ctx.fillRect(u - 6, -h + 16, 12, 16); ctx.fillStyle = win; ctx.fillRect(u - 4, -h + 18, 8, 12); }
-    if (b.kind === 'mqaddem') { ctx.fillStyle = '#E0A73A'; ctx.fillRect(8, -h + 36, 48, 11); ctx.fillStyle = '#1E1A17'; ctx.font = '700 8px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText("L'MQADDEM", 32, -h + 44.5); }
+    if (b.kind === 'mqaddem') { ctx.fillStyle = '#E0A73A'; ctx.fillRect(8, -h + 36, 48, 11); ctx.fillStyle = '#1E1A17'; ctx.font = '700 9.5px "Reem Kufi",Cairo,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('دار المقدم', 32, -h + 45); }
   }
   if (b.i % 2 === 0) { ctx.fillStyle = '#3A2A1E'; ctx.fillRect(2, -50, 6, 2); ctx.fillStyle = '#9A7A3A'; ctx.beginPath(); ctx.moveTo(2, -48); ctx.lineTo(8, -48); ctx.lineTo(7, -40); ctx.lineTo(3, -40); ctx.closePath(); ctx.fill(); ctx.fillStyle = lit() && lampOn(b) ? '#FFD36B' : '#6B5A3A'; ctx.fillRect(3.5, -46, 3, 5); }
   cornice(64, h);
@@ -301,11 +301,11 @@ function drawBuilding(b) {
   ctx.fillStyle = shade('#D9CDB8', .86); ctx.fillRect(0, -7, 96, 7);
   if (b.i === 3 || b.i === 19) {
     ctx.fillStyle = '#1E1A17'; ctx.fillRect(14, -h + 14, 70, 40);
-    ctx.fillStyle = '#E0A73A'; ctx.font = '700 8px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('STAR DYAL SIMANA', 49, -h + 27);
-    ctx.fillStyle = '#F3EADB'; ctx.font = '700 9px Rubik,sans-serif'; ctx.fillText(STAR ? '@' + STAR : 'Chkoun ghadi ykoun?', 49, -h + 42);
+    ctx.fillStyle = '#E0A73A'; ctx.font = '700 10px "Reem Kufi",Cairo,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ستار ديال السيمانة', 49, -h + 28);
+    ctx.fillStyle = '#F3EADB'; ctx.font = '700 9px Cairo,Rubik,sans-serif'; ctx.fillText(STAR ? '@' + STAR : 'شكون غادي يكون؟', 49, -h + 43);
   } else if (b.i === 1) {
     ctx.fillStyle = '#1F6B5C'; ctx.fillRect(14, -h + 16, 70, 30);
-    ctx.fillStyle = '#F3EADB'; ctx.font = '700 7.5px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(SPONSOR, 49, -h + 34);
+    ctx.fillStyle = '#F3EADB'; ctx.font = '700 10px "Reem Kufi",Cairo,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(SPONSOR, 49, -h + 35);
   } else {
     const win = lit() && state.lampsLit === Infinity ? '#E8B550' : '#3A302A';
     for (const u of [30, 66]) { ctx.fillStyle = '#2E6B4A'; ctx.fillRect(u - 6, -h + 16, 12, 16); ctx.fillStyle = win; ctx.fillRect(u - 4, -h + 18, 8, 12); }
@@ -341,6 +341,7 @@ function drawPlaque(z, locked) {
   ctx.font = '700 9px Rubik,sans-serif'; ctx.fillText(z.la, X, Y - 53);
 }
 function drawPerson(p) {
+  if (p.hidden) return;
   const [X, Y] = iso(p.gx, p.gy), L = p.look, bob = p.path.length ? Math.sin(performance.now() / 120 + p.gx) * 1.2 : 0;
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(X, Y, 9, 4, 0, 0, 7); ctx.fill();
   ctx.fillStyle = L.c; ctx.beginPath(); ctx.moveTo(X - 8, Y - 2 + bob); ctx.lineTo(X + 8, Y - 2 + bob); ctx.lineTo(X + 6, Y - 22 + bob); ctx.quadraticCurveTo(X, Y - 26 + bob, X - 6, Y - 22 + bob); ctx.closePath(); ctx.fill();
@@ -377,13 +378,13 @@ function lights() {
 }
 function tag(X, Y, text, strong) {
   const [sx, sy] = toScreen(X, Y);
-  ctx.font = `${strong ? 700 : 500} 12px Rubik,sans-serif`; const w = ctx.measureText(text).width + 12;
+  ctx.font = `${strong ? 700 : 600} 12px Cairo,Rubik,sans-serif`; const w = ctx.measureText(text).width + 12;
   ctx.fillStyle = strong ? '#E0A73A' : 'rgba(23,18,15,.82)'; ctx.beginPath(); ctx.roundRect(sx - w / 2, sy - 18, w, 18, 9); ctx.fill();
   ctx.fillStyle = strong ? '#1E1A17' : '#F3EADB'; ctx.textAlign = 'center'; ctx.fillText(text, sx, sy - 5);
   return sy - 18;
 }
 function bubble(sx, sy, text) {
-  ctx.font = '500 13px Rubik,sans-serif';
+  ctx.font = '600 13px Cairo,Rubik,sans-serif';
   const words = text.split(' '), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > 170 && cur) { lines.push(cur); cur = w; } else cur = t; }
   lines.push(cur);
@@ -427,10 +428,12 @@ function render() {
   lights();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const showTags = cam.z > .55;
+  if (state.qmarks) for (const b of B) { if (b.lock || b.kind === 'mqaddem' || owner(b.i) || !(b.i % 2 === 0 && lampOn(b))) continue; const [X, Y] = iso(b.x + 1, b.y + b.d); tag(X, Y - 46, '؟', true); }
   for (const p of people) {
+    if (p.hidden) continue;
     const [X, Y] = iso(p.gx, p.gy), strong = p === state.follow;
     if (!showTags && !strong && p.sayT <= 0) continue;
-    const top = tag(X, Y - 40, p.k === 'mqaddem' ? "L'Mqaddem" : '@' + p.u, strong || p.k === 'mqaddem');
+    const top = tag(X, Y - 40, p.k === 'mqaddem' ? 'المقدم' : '@' + p.u, strong || p.k === 'mqaddem');
     if (p.sayT > 0) bubble(toScreen(X, 0)[0], top, p.say);
   }
   if (state.cine) cineOverlay();
@@ -524,6 +527,9 @@ window.DERB = {
   free: u => { for (const p of people) if (!u || p.u === u) { p.hold = null; p.wait = .5; } },
   manual: on => { state.manual = on; },
   lamps: n => { state.lampsLit = n; },
+  qmarks: on => { state.qmarks = on; },
+  add: (s, hidden) => { SOKKAN.push(s); const b = B.at(s.home); const p = {...s, gx: b.door[0] + .5, gy: b.door[1] + .5, path: [], wait: 99, say: '', sayT: 0, hold: [b.door[0], b.door[1]], hidden: !!hidden}; people.push(p); return p; },
+  show: u => { const p = P(u); if (p) p.hidden = false; },
   LAMPS,
   tick: dt => { update(dt); render(); }
 };
