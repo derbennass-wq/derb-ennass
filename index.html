@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derb Ennass</title>
+<meta name="claude:search" content="Derb Ennass is a small open-world old Moroccan neighbourhood in the style of the Habous quarter, drawn in isometric view, where Instagram followers live as little characters with their usernames and jobs. Visitors search their username so the camera follows their character, tap people and houses to see who lives there, and read how to join. It looks like a cosy life-sim or city-builder with whitewashed arcades, green tiled cornices, wooden doors, brass lanterns and a fountain square.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--night:#17120F;--panel:rgba(23,18,15,.88);--jir:#F3EADB;--ink:#1E1A17;--terra:#B04723;--zel:#1F6B5C;--gold:#E0A73A;--soft:#C9BCAA}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--night);color:var(--jir);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.kufi{font-family:'Reem Kufi',Rubik,sans-serif;line-height:1.05}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<canvas id="cv" aria-label="Derb Ennass: derb 9dim, kol sakn kay-tmcha b smiyto"></canvas>
+
+<style>
+.ui{position:fixed;z-index:2;transition:opacity .3s}
+.topbar{top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.plq{background:var(--jir);padding:4px;border-radius:10px;flex:none}
+.plq span{display:block;background:var(--zel);border:2px solid var(--jir);border-radius:7px;padding:4px 12px;font-size:18px;color:var(--jir);letter-spacing:2px}
+.find{display:flex;gap:6px;flex:1 1 240px}
+.find input{flex:1;height:46px;border-radius:12px;border:2px solid #3A302A;background:var(--panel);color:var(--jir);padding:0 14px;font-size:16px}
+.btn{height:46px;min-width:46px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);color:var(--jir);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn.on{background:var(--gold);color:var(--ink)}
+.btn.main{background:var(--terra);font-weight:700}
+.msg{position:fixed;top:66px;left:10px;right:10px;z-index:2;text-align:center;pointer-events:none}
+.msg span{display:inline-block;background:var(--panel);padding:6px 14px;border-radius:999px;font-size:14px}
+.msg span:empty{display:none}
+.side{bottom:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+.dock{bottom:10px;left:10px;right:70px;display:none;gap:6px;overflow-x:auto}
+body.studio .dock{display:flex}
+body.cine .ui,body.cine .msg{display:none}
+</style>
+<div class="ui topbar">
+  <div class="plq"><span class="kufi">DERB ENNASS</span></div>
+  <form class="find" id="find" role="search">
+    <label for="q" style="position:absolute;left:-9999px">Username Instagram</label>
+    <input id="q" placeholder="L9a rasek: @username" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button class="btn main" type="submit">L9a</button>
+  </form>
+  <button class="btn" id="bPeople" type="button">Sokkan</button>
+  <button class="btn" id="bJoin" type="button">Dkhol derb</button>
+</div>
+<div class="msg"><span id="msg"></span></div>
+<div class="ui side">
+  <button class="btn" id="bIn" type="button" aria-label="Zoom in">+</button>
+  <button class="btn" id="bOut" type="button" aria-label="Zoom out">−</button>
+</div>
+<div class="ui dock" role="toolbar" aria-label="Studio">
+  <button class="btn" data-time="day" type="button">Nhar</button>
+  <button class="btn" data-time="dusk" type="button">Lmghrib</button>
+  <button class="btn" data-time="night" type="button">Lil</button>
+  <button class="btn" data-ev="normal" type="button">3adi</button>
+  <button class="btn" data-ev="do" type="button">Do</button>
+  <button class="btn" data-ev="3ers" type="button">3ers</button>
+  <button class="btn" data-ev="match" type="button">Match</button>
+  <button class="btn main" id="bCine" type="button">Tsswir</button>
+</div>
+
+<style>
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;display:none;justify-content:center;padding:10px}
+.sheet.on{display:flex}
+.card{width:100%;max-width:520px;max-height:72vh;overflow:auto;background:var(--jir);color:var(--ink);border-radius:20px;padding:20px;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.card header{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
+.card h3{margin:0;font-family:'Reem Kufi',Rubik,sans-serif;font-size:24px;flex:1;overflow-wrap:anywhere}
+.card p{margin:6px 0 0;font-size:15px;color:#3A332D}
+.x{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:#E2D5BF;color:var(--ink);font-size:22px;cursor:pointer}
+.k{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;color:var(--jir)}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.li{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border:0;border-radius:12px;background:#FFFFFF;color:var(--ink);cursor:pointer;text-align:start}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-top:1px solid #D8CBB5;font-size:15px}
+.bar{grid-column:1/-1;height:7px;border-radius:4px;background:#E2D5BF;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--terra)}
+.small{font-size:13px;color:#5C5048}
+.fmt{background:#fff;border-radius:10px;padding:10px 12px}
+.cta{display:inline-flex;align-items:center;height:44px;padding:0 16px;margin-top:12px;border-radius:12px;background:var(--zel);color:var(--jir);font-weight:700;text-decoration:none}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-labelledby="ct">
+  <div class="card">
+    <header><h3 id="ct"></h3><button class="x" id="cx" type="button" aria-label="Sedd">×</button></header>
+    <div id="cb"></div>
+  </div>
+</div>
+
+<script>
+{
+// ===================== DATA =====================
+const JOBS = [
+  {k:'hanout', n:"Moul l-hanout", s:1, c:'#B04723'},
+  {k:'qahwa', n:"Moul l-qahwa", s:1, c:'#1F6B5C'},
+  {k:'ferran', n:'Ferran', s:1, c:'#B9822A'},
+  {k:'hammam', n:"Moul l-hammam", s:1, c:'#2F6E8C'},
+  {k:'coiffeur', n:'Coiffeur', s:1, c:'#7A4E8C'},
+  {k:'tbib', n:'Tbib dyal derb', s:1, c:'#3E7D46'},
+  {k:'3sas', n:'3sas', s:3, c:'#4A413A'},
+  {k:'tlmid', n:'Tlmid', s:5, c:'#C0563A'},
+  {k:'jar', n:'Jar', s:10, c:'#6B5D50'}
+];
+const KINDS = [
+  'hanout','qahwa','dar','dar','ferran','dar','dar','hammam',
+  'dar','coiffeur','dar','dar','dar','tbib','dar','dar',
+  'dar','dar','dar','dar','dar','dar','dar','mqaddem',
+  'dar','dar','dar','dar','dar','dar','dar','dar'
+];
+const OPEN2 = false; // zen9a 2: true mnin y3emmer derb
+// Smiyat zna9 (kol zen9a jdida kat-akhod smiya)
+const ZNA9 = [
+  {la:'Zen9at L-Fnar', ar:'زنقة الفنار', y:5},
+  {la:'Zen9at Nafoura', ar:'زنقة النافورة', y:11},
+  {la:'Zen9at L-Lymoun', ar:'زنقة الليمون', y:17},
+  {la:'Zen9at L-Jdad', ar:'زنقة الجدد', y:23}
+];
+const COLORS = {byed:'#F3EADB', k7el:'#2A2420', '7mer':'#B83A2E', khder:'#2F7A4F', zre9:'#2F5E9E', sfer:'#E0A73A', bnafsaji:'#7A4E8C', rmadi:'#8A8580', qehwi:'#7A5232', wardi:'#D98AA0', limouni:'#C8A93A'};
+// SOKKAN: u, n, k, t, home (0-31), lvl (1-3), look {c, h: hijab|cap|none, hc, s}
+// Derb kay-bda khawi. Zid hna kol sakn 9bel kol 7al9a.
+// lvl: 1 = dar 3adiya, 2 = dar mzyana (sta7 b ghras), 3 = riad (9obba khdra) -> upgrade l comments li 3jbouna
+const SOKKAN = [];
+const STAR = ''; // username dyal star dyal simana (khawi = '?')
+const SPONSOR = 'BLASSA L L-I3LAN';
+const MQ = {u:"L'Mqaddem", n:"Wld l'Mqaddem", k:'mqaddem', t:'Ana 3arf.', home:23, look:{c:'#1E1A17', h:'none', s:'#C68B59', gold:1}};
+const LINES = {
+  normal:['Ana 3arf.','Ach kayn?','Salam a jiran!','Fin ghadi?'],
+  do:['Chkoun 9te3 d-do?!','Fin l-chm3a?!','L-hanout m7loul?!','Ma tkhafouch!'],
+  '3ers':['Mabrouk!','Ya lalla…','Fin l-7lwa?','Dakchi zwin!'],
+  match:['GOOOL!','Dkhel l-match!','Penalty!!','Dima Maghrib!']
+};
+// ================================================
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const lc = document.createElement('canvas'), lctx = lc.getContext('2d');
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const job = k => JOBS.find(j => j.k === k);
+const TW = 64, TH = 32, W = 20, H = 26;
+const iso = (gx, gy) => [(gx - gy) * TW / 2, (gx + gy) * TH / 2];
+const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const ch = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
+const JOIN = `<p><b>Kifach tdkhol derb:</b> tabe3 @derb.ennass, o kteb f comment dyal akhir 7al9a:</p>
+<p class="fmt"><b>Smiya – Khedma – 7aja 3lik – Hijab/Casquette/Walo – Lon</b><br><span class="small">Ex: Salma – tbiba – kat-3ref dwa l kolchi – hijab – byed</span></p>
+<p class="small">Alwan: ${Object.keys(COLORS).join(', ')}.</p>`;
+
+// ---------- map ----------
+const TREES = [[4,7],[14,7],[2,13],[17,13],[5,19],[14,19]];
+const FOUNTAIN = [[9,12],[10,12]];
+const blocked = new Set([...TREES, ...FOUNTAIN].map(([x, y]) => y * W + x));
+const walk = (x, y) => x >= 0 && x < W && y >= 0 && y < H && !blocked.has(y * W + x) && (
+  (y >= 5 && y <= 7) || (y >= 11 && y <= 13) || (y >= 17 && y <= 19) || (OPEN2 && y >= 23 && y <= 25) ||
+  ((x === 0 || x === 9 || x === 10 || x === 19) && y >= 5 && y <= (OPEN2 ? 25 : 19)));
+const WALK = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (walk(x, y)) WALK.push([x, y]);
+const WALLS = ['#F4EFE6','#EFE6D6','#F2EADF','#EAE1D0','#F6F1E8'];
+const B = KINDS.map((kind, i) => {
+  const r = Math.floor(i / 8), c = i % 8;
+  const x = [1,3,5,7,11,13,15,17].at(c), y = [2,8,14,20].at(r), lock = r === 3 && !OPEN2;
+  const lv = (SOKKAN.find(s => s.home === i) || {}).lvl || 1;
+  return {i, kind, x, y, w:2, d:3, lock, lv, st: ZNA9.at(r), h: lock ? 12 : (kind === 'dar' ? 58 + (i * 13) % 28 : 62) + (lv - 1) * 16, wall: WALLS.at(i % WALLS.length), door:[x, y + 3]};
+});
+const owner = i => SOKKAN.find(s => s.home === i);
+
+// ---------- characters ----------
+const people = [...SOKKAN, MQ].map((s, i) => {
+  const b = B.at(s.home);
+  return {...s, gx: b.door[0] + .5, gy: b.door[1] + .5, path: [], wait: i * .7, say: '', sayT: 0, hold: null};
+});
+function bfs(sx, sy, tx, ty) {
+  const key = (x, y) => y * W + x, prev = new Map([[key(sx, sy), -1]]), q = [[sx, sy]];
+  while (q.length) {
+    const [x, y] = q.shift();
+    if (x === tx && y === ty) break;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (walk(nx, ny) && !prev.has(k)) { prev.set(k, key(x, y)); q.push([nx, ny]); }
+    }
+  }
+  const out = []; let k = key(tx, ty);
+  if (!prev.has(k)) return out;
+  while (k !== -1 && k !== key(sx, sy)) { out.unshift([k % W, Math.floor(k / W)]); k = prev.get(k); }
+  return out;
+}
+const rnd = a => a.at(Math.floor(Math.random() * a.length));
+const state = {time:'day', ev:'normal', follow:null, cine:false, chatter:true, title:'', manual:false};
+
+function pickTarget(p) {
+  if (p.hold) return p.hold;
+  const home = B.at(p.home).door;
+  if (state.ev === 'do') return rnd([[0,5],[1,5],[2,6],[1,6]]);
+  if (state.ev === '3ers') return rnd([[11,11],[12,11],[13,11],[11,13],[12,13]]);
+  if (state.ev === 'match') return rnd([[2,5],[3,6],[2,6],[4,6],[3,5]]);
+  if (state.time === 'night') return home;
+  const shop = B.find(b => b.kind === p.k);
+  if (shop && Math.random() < .5) return shop.door;
+  if (p.k === '3sas') return rnd([[9,5],[10,11],[9,17],[0,6],[19,12]]);
+  return Math.random() < .3 ? home : rnd(WALK);
+}
+function stepPeople(dt) {
+  for (const p of people) {
+    if (p.sayT > 0) p.sayT -= dt;
+    if (!p.path.length) {
+      p.wait -= dt;
+      if (p.wait <= 0) { const t = pickTarget(p); p.path = bfs(Math.floor(p.gx), Math.floor(p.gy), t[0], t[1]); p.wait = p.hold ? 99 : 1.5 + Math.random() * 3; }
+      continue;
+    }
+    const [tx, ty] = p.path.at(0), cx = tx + .5, cy = ty + .5, dx = cx - p.gx, dy = cy - p.gy, dist = Math.hypot(dx, dy), sp = 1.3 * dt;
+    if (dist <= sp) { p.gx = cx; p.gy = cy; p.path.shift(); } else { p.gx += dx / dist * sp; p.gy += dy / dist * sp; }
+  }
+}
+let talkT = 1;
+function chatter(dt) {
+  if (!state.chatter) return;
+  talkT -= dt; if (talkT > 0) return;
+  talkT = 2.2 + Math.random() * 2;
+  const p = rnd(people);
+  p.say = state.ev === 'normal' && Math.random() < .6 ? p.t : rnd(LINES[state.ev] || LINES.normal); p.sayT = 3.5;
+}
+
+// ---------- camera ----------
+const cam = {x: 0, y: 340, z: 1}, camT = {x: 0, y: 340, z: 1};
+let cw = 0, ch = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2); cw = innerWidth; ch = innerHeight;
+  for (const c of [cv, lc]) { c.width = cw * dpr; c.height = ch * dpr; }
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  if (!resize.done) { cam.z = camT.z = Math.min(1.1, Math.max(.5, cw / 1100)); resize.done = 1; }
+}
+const ro = new ResizeObserver(resize); ro.observe(document.body);
+const toScreen = (X, Y) => [(X - cam.x) * cam.z + cw / 2, (Y - cam.y) * cam.z + ch / 2];
+const toWorld = (sx, sy) => [(sx - cw / 2) / cam.z + cam.x, (sy - ch / 2) / cam.z + cam.y];
+
+// ---------- drawing ----------
+function face(ox, oy, dir) { ctx.save(); ctx.transform(1, dir * .5, 0, 1, ox, oy); }
+function archP(u, w, hgt) { const r = w / 2; ctx.beginPath(); ctx.moveTo(u - r, 0); ctx.lineTo(u - r, -hgt + r * 1.3); ctx.quadraticCurveTo(u - r - 1.5, -hgt + 2, u, -hgt - 2); ctx.quadraticCurveTo(u + r + 1.5, -hgt + 2, u + r, -hgt + r * 1.3); ctx.lineTo(u + r, 0); ctx.closePath(); }
+const lit = () => state.time !== 'day' && state.ev !== 'do';
+function drawGround() {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const [X, Y] = iso(x, y), st = walk(x, y) || blocked.has(y * W + x), plaza = x >= 7 && x <= 12 && y >= 11 && y <= 13;
+    ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + TW / 2, Y + TH / 2); ctx.lineTo(X, Y + TH); ctx.lineTo(X - TW / 2, Y + TH / 2); ctx.closePath();
+    ctx.fillStyle = plaza ? ((x + y) % 2 ? '#D8CDB8' : '#CFC3AC') : st ? ((x * 7 + y * 3) % 3 ? '#BDB19C' : '#B4A893') : (y >= 20 && !OPEN2) ? '#A8946F' : '#9C8F7A';
+    ctx.fill();
+    if (st) { ctx.strokeStyle = 'rgba(90,75,60,.22)'; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+}
+function cornice(len, h) {
+  ctx.fillStyle = '#2E6B4A'; ctx.fillRect(-2, -h - 3, len + 4, 9);
+  ctx.fillStyle = '#3E8A5F'; for (let u = 0; u < len; u += 5) ctx.fillRect(u, -h - 3, 2.5, 9);
+  ctx.fillStyle = '#1F4D35'; ctx.fillRect(-2, -h + 6, len + 4, 2);
+}
+function drawSite(b) {
+  const {x, y, w, d} = b, pts = [iso(x, y + d), iso(x + w, y + d), iso(x + w, y)];
+  ctx.strokeStyle = '#6B4A2E'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1] - 14); ctx.lineTo(pts[1][0], pts[1][1] - 14); ctx.lineTo(pts[2][0], pts[2][1] - 14); ctx.stroke();
+  for (const [px, py] of [pts[0], pts[1], pts[2], iso(x + 1, y + d), iso(x + w, y + 1.5)]) { ctx.fillStyle = '#6B4A2E'; ctx.fillRect(px - 1.5, py - 18, 3, 18); }
+  if (b.i === 27) {
+    face(pts[0][0], pts[0][1], 1);
+    ctx.fillStyle = '#E0A73A'; ctx.fillRect(-4, -58, 140, 30);
+    ctx.fillStyle = '#1E1A17'; ctx.font = '700 10px Rubik,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(ZNA9.at(3).la.toUpperCase() + ' · 9RIB', 66, -46); ctx.font = '500 9px Rubik,sans-serif'; ctx.fillText(`${SOKKAN.length} / 24 sakn`, 66, -34);
+    ctx.fillStyle = '#6B4A2E'; ctx.fillRect(10, -28, 3, 28); ctx.fillRect(120, -28, 3, 28);
+    ctx.restore();
+  }
+}
+function drawBuilding(b) {
+  if (b.lock) return drawSite(b);
+  const {x, y, w, d, h} = b, wall = b.kind === 'mqaddem' ? '#E9DCC2' : b.wall;
+  const [sx0, sy0] = iso(x, y + d), [sx1, sy1] = iso(x + w, y + d), [ex0, ey0] = iso(x + w, y), [tx0, ty0] = iso(x, y);
+  ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.lineTo(sx1, sy1 - h); ctx.lineTo(sx0, sy0 - h); ctx.closePath(); ctx.fillStyle = wall; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.lineTo(ex0, ey0); ctx.lineTo(ex0, ey0 - h); ctx.lineTo(sx1, sy1 - h); ctx.closePath(); ctx.fillStyle = shade(wall.startsWith('#') ? wall : '#EEE6D6', .84); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(tx0, ty0 - h); ctx.lineTo(ex0, ey0 - h); ctx.lineTo(sx1, sy1 - h); ctx.lineTo(sx0, sy0 - h); ctx.closePath(); ctx.fillStyle = '#E6DCCB'; ctx.fill();
+  if (b.lv >= 2) { for (const [gx, gy] of [[x + .4, y + .5], [x + 1.6, y + 2.4]]) { const [px, py] = iso(gx, gy); ctx.fillStyle = '#B04723'; ctx.fillRect(px - 4, py - h - 7, 8, 7); ctx.fillStyle = '#4C7A3A'; ctx.beginPath(); ctx.arc(px, py - h - 11, 6, 0, 7); ctx.fill(); } }
+  if (b.lv >= 3) { const [cx, cy] = iso(x + 1, y + 1.5); ctx.fillStyle = '#F4EFE6'; ctx.fillRect(cx - 12, cy - h - 16, 24, 16); ctx.fillStyle = '#2E6B4A'; ctx.beginPath(); ctx.moveTo(cx - 15, cy - h - 16); ctx.quadraticCurveTo(cx, cy - h - 40, cx + 15, cy - h - 16); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#E0A73A'; ctx.fillRect(cx - 1, cy - h - 46, 2, 8); }
+  // south face
+  face(sx0, sy0, 1);
+  ctx.fillStyle = '#D9CDB8'; ctx.fillRect(0, -7, 64, 7);
+  const o = owner(b.i), shop = job(b.kind);
+  if (shop) {
+    ctx.fillStyle = '#3A2A1E'; archP(14, 16, 34); ctx.fill(); archP(50, 16, 34); ctx.fill();
+    ctx.fillStyle = shop.c; archP(32, 14, 30); ctx.fill();
+    ctx.fillStyle = '#6B4A2E'; ctx.fillRect(6, -h + 14, 52, 13);
+    ctx.fillStyle = '#F3EADB'; ctx.font = '700 8.5px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(shop.n.replace('Moul ', '').toUpperCase(), 32, -h + 23.5);
+    ctx.fillStyle = '#2E6B4A'; ctx.beginPath(); ctx.moveTo(2, -40); ctx.lineTo(62, -40); ctx.lineTo(58, -46); ctx.lineTo(6, -46); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillStyle = o ? job(o.k).c : b.kind === 'mqaddem' ? '#1E1A17' : '#6B4A2E'; archP(32, 18, 32); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; for (const [u, v] of [[27,-14],[37,-14],[27,-22],[37,-22]]) ctx.fillRect(u, v, 1.6, 1.6);
+    ctx.fillStyle = '#2E6B4A'; ctx.fillRect(20, -40, 24, 3);
+    const win = lit() ? '#F0C060' : '#3A302A';
+    for (const u of [12, 52]) { ctx.fillStyle = '#2E6B4A'; ctx.fillRect(u - 6, -h + 16, 12, 16); ctx.fillStyle = win; ctx.fillRect(u - 4, -h + 18, 8, 12); }
+    if (b.kind === 'mqaddem') { ctx.fillStyle = '#E0A73A'; ctx.fillRect(8, -h + 36, 48, 11); ctx.fillStyle = '#1E1A17'; ctx.font = '700 8px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText("L'MQADDEM", 32, -h + 44.5); }
+  }
+  if (b.i % 2 === 0) { ctx.fillStyle = '#3A2A1E'; ctx.fillRect(2, -50, 6, 2); ctx.fillStyle = '#9A7A3A'; ctx.beginPath(); ctx.moveTo(2, -48); ctx.lineTo(8, -48); ctx.lineTo(7, -40); ctx.lineTo(3, -40); ctx.closePath(); ctx.fill(); ctx.fillStyle = lit() ? '#FFD36B' : '#6B5A3A'; ctx.fillRect(3.5, -46, 3, 5); }
+  cornice(64, h);
+  ctx.restore();
+  // east face
+  face(sx1, sy1, -1);
+  ctx.fillStyle = shade('#D9CDB8', .86); ctx.fillRect(0, -7, 96, 7);
+  if (b.i === 3 || b.i === 19) {
+    ctx.fillStyle = '#1E1A17'; ctx.fillRect(14, -h + 14, 70, 40);
+    ctx.fillStyle = '#E0A73A'; ctx.font = '700 8px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('STAR DYAL SIMANA', 49, -h + 27);
+    ctx.fillStyle = '#F3EADB'; ctx.font = '700 9px Rubik,sans-serif'; ctx.fillText(STAR ? '@' + STAR : 'Chkoun ghadi ykoun?', 49, -h + 42);
+  } else if (b.i === 1) {
+    ctx.fillStyle = '#1F6B5C'; ctx.fillRect(14, -h + 16, 70, 30);
+    ctx.fillStyle = '#F3EADB'; ctx.font = '700 7.5px Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(SPONSOR, 49, -h + 34);
+  } else {
+    const win = lit() ? '#E8B550' : '#3A302A';
+    for (const u of [30, 66]) { ctx.fillStyle = '#2E6B4A'; ctx.fillRect(u - 6, -h + 16, 12, 16); ctx.fillStyle = win; ctx.fillRect(u - 4, -h + 18, 8, 12); }
+  }
+  cornice(96, h);
+  ctx.restore();
+}
+function drawTree([x, y]) {
+  const [X, Y] = iso(x + .5, y + .5);
+  ctx.fillStyle = '#8A6A4A'; ctx.beginPath(); ctx.ellipse(X, Y, 11, 5.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#6B4A2E'; ctx.fillRect(X - 2, Y - 28, 4, 28);
+  for (const [dx, dy, r, c] of [[-8,-34,11,'#4C7A3A'],[8,-36,10,'#5A8A44'],[0,-44,12,'#5F9248'],[0,-32,10,'#4C7A3A']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X + dx, Y + dy, r, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#E39A2E'; for (const [dx, dy] of [[-6,-38],[7,-42],[2,-30],[-2,-48]]) { ctx.beginPath(); ctx.arc(X + dx, Y + dy, 2, 0, 7); ctx.fill(); }
+}
+function drawFountain() {
+  const [X, Y] = iso(10, 12.5);
+  ctx.fillStyle = '#1F6B5C'; ctx.beginPath(); ctx.moveTo(X - 52, Y); ctx.lineTo(X, Y - 26); ctx.lineTo(X + 52, Y); ctx.lineTo(X, Y + 26); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#E8DFCF'; ctx.beginPath(); ctx.moveTo(X - 40, Y - 6); ctx.lineTo(X, Y - 26); ctx.lineTo(X + 40, Y - 6); ctx.lineTo(X, Y + 14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#4A9BB0'; ctx.beginPath(); ctx.moveTo(X - 30, Y - 8); ctx.lineTo(X, Y - 22); ctx.lineTo(X + 30, Y - 8); ctx.lineTo(X, Y + 6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#2E6B4A'; ctx.fillRect(X - 4, Y - 30, 8, 22); ctx.fillStyle = '#E8DFCF'; ctx.beginPath(); ctx.ellipse(X, Y - 30, 10, 5, 0, 0, 7); ctx.fill();
+  const t = performance.now() / 300; ctx.fillStyle = 'rgba(200,235,245,.8)'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(X + Math.cos(t + i * 1.6) * 6, Y - 34 + Math.sin(t * 1.3 + i) * 2, 1.6, 0, 7); ctx.fill(); }
+}
+function drawPlaque(z, locked) {
+  const [X, Y] = iso(.5, z.y + 1.5);
+  ctx.fillStyle = '#3A2A1E'; ctx.fillRect(X - 1.5, Y - 46, 3, 46);
+  ctx.font = '700 12px "Reem Kufi",Rubik,sans-serif'; const w1 = ctx.measureText(z.ar).width;
+  ctx.font = '700 9px Rubik,sans-serif'; const w = Math.max(w1, ctx.measureText(z.la).width) + 18;
+  ctx.fillStyle = '#F3EADB'; ctx.beginPath(); ctx.roundRect(X - w / 2 - 3, Y - 86, w + 6, 42, 6); ctx.fill();
+  ctx.fillStyle = locked ? '#7A6A55' : '#1F6B5C'; ctx.beginPath(); ctx.roundRect(X - w / 2, Y - 83, w, 36, 4); ctx.fill();
+  ctx.fillStyle = '#F3EADB'; ctx.textAlign = 'center';
+  ctx.font = '700 12px "Reem Kufi",Rubik,sans-serif'; ctx.fillText(z.ar, X, Y - 68);
+  ctx.fillRect(X - w / 2 + 6, Y - 64, w - 12, 1);
+  ctx.font = '700 9px Rubik,sans-serif'; ctx.fillText(z.la, X, Y - 53);
+}
+function drawPerson(p) {
+  const [X, Y] = iso(p.gx, p.gy), L = p.look, bob = p.path.length ? Math.sin(performance.now() / 120 + p.gx) * 1.2 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(X, Y, 9, 4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = L.c; ctx.beginPath(); ctx.moveTo(X - 8, Y - 2 + bob); ctx.lineTo(X + 8, Y - 2 + bob); ctx.lineTo(X + 6, Y - 22 + bob); ctx.quadraticCurveTo(X, Y - 26 + bob, X - 6, Y - 22 + bob); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = L.s; ctx.beginPath(); ctx.arc(X, Y - 29 + bob, 6, 0, 7); ctx.fill();
+  if (L.h === 'hijab') { ctx.fillStyle = L.hc || '#3A302A'; ctx.beginPath(); ctx.arc(X, Y - 29 + bob, 7.5, Math.PI * .95, Math.PI * 2.05); ctx.lineTo(X + 7, Y - 20 + bob); ctx.lineTo(X - 7, Y - 20 + bob); ctx.closePath(); ctx.fill(); ctx.fillStyle = L.s; ctx.beginPath(); ctx.arc(X, Y - 28 + bob, 4, 0, 7); ctx.fill(); }
+  if (L.h === 'cap') { ctx.fillStyle = L.hc || shade(L.c, .7); ctx.fillRect(X - 6, Y - 37 + bob, 12, 5); ctx.fillRect(X, Y - 33 + bob, 9, 2); }
+  if (L.gold) { ctx.fillStyle = '#1E1A17'; ctx.beginPath(); ctx.moveTo(X - 8, Y - 26 + bob); ctx.quadraticCurveTo(X, Y - 46 + bob, X + 8, Y - 26 + bob); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#E0A73A'; ctx.fillRect(X - 3, Y - 30 + bob, 2, 2); ctx.fillRect(X + 1, Y - 30 + bob, 2, 2); }
+}
+function drawGarlands() {
+  const cols = ['#E0A73A','#B04723','#1F6B5C','#F3EADB'];
+  for (const [a, b] of [[[11,11],[11,13.9]],[[13,11],[13,13.9]],[[15,11],[15,13.9]]]) {
+    const [x0, y0] = iso(a[0], a[1]), [x1, y1] = iso(b[0], b[1]), mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - 30;
+    ctx.strokeStyle = 'rgba(40,30,20,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0 - 50); ctx.quadraticCurveTo(mx, my, x1, y1 - 50); ctx.stroke();
+    for (let i = 1; i < 10; i++) { const t = i / 10, px = (1-t)*(1-t)*x0 + 2*(1-t)*t*mx + t*t*x1, py = (1-t)*(1-t)*(y0-50) + 2*(1-t)*t*my + t*t*(y1-50); ctx.fillStyle = cols.at(i % 4); ctx.beginPath(); ctx.arc(px, py, 3, 0, 7); ctx.fill(); }
+  }
+}
+function lights() {
+  const dark = state.ev === 'do' ? .82 : state.time === 'night' ? .6 : state.time === 'dusk' ? .28 : 0;
+  if (!dark) return;
+  if (state.time === 'dusk' && state.ev !== 'do') { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(150,60,40,.18)'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+  lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.globalCompositeOperation = 'source-over';
+  lctx.fillStyle = state.time === 'dusk' && state.ev !== 'do' ? `rgba(70,25,40,${dark})` : `rgba(8,10,28,${dark})`; lctx.fillRect(0, 0, lc.width, lc.height);
+  lctx.globalCompositeOperation = 'destination-out';
+  const glow = (X, Y, r) => { const [sx, sy] = toScreen(X, Y), R = r * cam.z * dpr, g = lctx.createRadialGradient(sx * dpr, sy * dpr, 0, sx * dpr, sy * dpr, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lctx.fillStyle = g; lctx.beginPath(); lctx.arc(sx * dpr, sy * dpr, R, 0, 7); lctx.fill(); };
+  if (state.ev === 'do') { for (const p of people) { const [X, Y] = iso(p.gx, p.gy); glow(X, Y - 20, 34); } }
+  else {
+    for (const b of B) { if (b.lock) continue; const [X, Y] = iso(b.x, b.y + b.d); if (b.i % 2 === 0) glow(X + 5, Y + 2.5 - 44, 85); glow(X + 32, Y + 16 - 16, 40); }
+    const [fx, fy] = iso(10, 12.5); glow(fx, fy - 10, 90);
+    if (state.ev === '3ers') { const [X, Y] = iso(12, 12); glow(X, Y - 40, 200); }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lc, 0, 0);
+}
+function tag(X, Y, text, strong) {
+  const [sx, sy] = toScreen(X, Y);
+  ctx.font = `${strong ? 700 : 500} 12px Rubik,sans-serif`; const w = ctx.measureText(text).width + 12;
+  ctx.fillStyle = strong ? '#E0A73A' : 'rgba(23,18,15,.82)'; ctx.beginPath(); ctx.roundRect(sx - w / 2, sy - 18, w, 18, 9); ctx.fill();
+  ctx.fillStyle = strong ? '#1E1A17' : '#F3EADB'; ctx.textAlign = 'center'; ctx.fillText(text, sx, sy - 5);
+  return sy - 18;
+}
+function bubble(sx, sy, text) {
+  ctx.font = '500 13px Rubik,sans-serif';
+  const words = text.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > 170 && cur) { lines.push(cur); cur = w; } else cur = t; }
+  lines.push(cur);
+  const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20, bh = lines.length * 17 + 12;
+  ctx.fillStyle = '#F3EADB'; ctx.beginPath(); ctx.roundRect(sx - bw / 2, sy - bh - 10, bw, bh, 12); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(sx - 6, sy - 11); ctx.lineTo(sx, sy - 3); ctx.lineTo(sx + 6, sy - 11); ctx.fill();
+  ctx.fillStyle = '#1E1A17'; ctx.textAlign = 'center'; lines.forEach((l, i) => ctx.fillText(l, sx, sy - bh - 10 + 20 + i * 17));
+}
+function cineOverlay() {
+  const fw = Math.min(cw, ch * 9 / 16), fx = (cw - fw) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (fw < cw - 4) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, fx, ch); ctx.fillRect(fx + fw, 0, fx, ch); }
+  ctx.fillStyle = '#F3EADB'; ctx.beginPath(); ctx.roundRect(fx + 14, 14, 132, 34, 8); ctx.fill();
+  ctx.fillStyle = '#1F6B5C'; ctx.beginPath(); ctx.roundRect(fx + 17, 17, 126, 28, 6); ctx.fill();
+  ctx.fillStyle = '#F3EADB'; ctx.font = '700 15px "Reem Kufi",Rubik,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('DERB ENNASS', fx + 80, 37);
+  if (state.title) { ctx.font = '700 13px Rubik,sans-serif'; ctx.textAlign = 'start'; ctx.fillStyle = '#E0A73A'; ctx.fillText(state.title, fx + 16, 68); }
+  ctx.font = '500 13px Rubik,sans-serif'; ctx.textAlign = 'end'; ctx.fillStyle = 'rgba(243,234,219,.85)'; ctx.fillText('@derb.ennass', fx + fw - 16, ch - 18);
+}
+
+// ---------- loop ----------
+function update(dt) {
+  stepPeople(dt); chatter(dt);
+  if (state.follow) { const [X, Y] = iso(state.follow.gx, state.follow.gy); camT.x = X; camT.y = Y - 30; }
+  const k = Math.min(1, dt * 3);
+  cam.x += (camT.x - cam.x) * k; cam.y += (camT.y - cam.y) * k; cam.z += (camT.z - cam.z) * k;
+}
+function render() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = state.ev === 'do' || state.time === 'night' ? '#141826' : state.time === 'dusk' ? '#D98E64' : '#A9CFE0'; ctx.fillRect(0, 0, cw, ch);
+  ctx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * (cw / 2 - cam.x * cam.z), dpr * (ch / 2 - cam.y * cam.z));
+  drawGround();
+  const items = [
+    ...B.map(b => ({d: b.x + b.w + b.y + b.d - 1.2, f: () => drawBuilding(b)})),
+    ...TREES.map(t => ({d: t[0] + t[1] + 1, f: () => drawTree(t)})),
+    {d: 22.4, f: drawFountain},
+    ...ZNA9.map((z, r) => ({d: z.y + 2, f: () => drawPlaque(z, r === 3 && !OPEN2)})),
+    ...people.map(p => ({d: p.gx + p.gy, f: () => drawPerson(p)}))
+  ];
+  items.sort((a, b) => a.d - b.d).forEach(it => it.f());
+  if (state.ev === '3ers') drawGarlands();
+  lights();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const showTags = cam.z > .55;
+  for (const p of people) {
+    const [X, Y] = iso(p.gx, p.gy), strong = p === state.follow;
+    if (!showTags && !strong && p.sayT <= 0) continue;
+    const top = tag(X, Y - 40, p.k === 'mqaddem' ? "L'Mqaddem" : '@' + p.u, strong || p.k === 'mqaddem');
+    if (p.sayT > 0) bubble(toScreen(X, 0)[0], top, p.say);
+  }
+  if (state.cine) cineOverlay();
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, .05); last = now;
+  if (!state.manual) { update(dt); render(); }
+  requestAnimationFrame(frame);
+}
+
+// ---------- input ----------
+const pts = new Map(); let drag = null, pinch = 0, moved = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = 1; moved = 0; });
+cv.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(dd / pinch, true); pinch = dd; moved = 99; return; }
+  const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+  if (moved > 6) { state.follow = null; cam.x -= dx / cam.z; cam.y -= dy / cam.z; camT.x = cam.x; camT.y = cam.y; }
+});
+const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!pts.size && moved <= 6 && drag) pick(e.clientX, e.clientY); if (!pts.size) drag = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, true); }, {passive:false});
+function zoom(f, now) { camT.z = Math.min(2.6, Math.max(.35, camT.z * f)); if (now) cam.z = camT.z; }
+$('bIn').onclick = () => zoom(1.25); $('bOut').onclick = () => zoom(1 / 1.25);
+
+function inPoly(px, py, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) c = !c; } return c; }
+function pick(sx, sy) {
+  const [wx, wy] = toWorld(sx, sy);
+  let best = null, bd = 22 / cam.z;
+  for (const p of people) { const [X, Y] = iso(p.gx, p.gy), d = Math.hypot(wx - X, wy - (Y - 18)); if (d < bd) { bd = d; best = p; } }
+  if (best) { state.follow = best; return showPerson(best); }
+  const hits = B.filter(b => { const a = iso(b.x, b.y), c = iso(b.x + b.w, b.y), d = iso(b.x + b.w, b.y + b.d), e = iso(b.x, b.y + b.d); return inPoly(wx, wy, [[a[0], a[1] - b.h], [c[0], c[1] - b.h], [c[0], c[1]], [d[0], d[1]], [e[0], e[1]], [e[0], e[1] - b.h]]); });
+  if (hits.length) showBuilding(hits.sort((a, b) => (b.x + b.y) - (a.x + a.y)).at(0)); else close();
+}
+
+// ---------- sheet ----------
+const open = (title, html) => { $('ct').textContent = title; $('cb').innerHTML = html; $('sheet').classList.add('on'); };
+const close = () => $('sheet').classList.remove('on');
+$('cx').onclick = close;
+function showPerson(p) {
+  if (p.k === 'mqaddem') return open("Wld l'Mqaddem", '<p>Bbah tqa3ed, o howa li khda l-khedma. Kay-3ref kolchi, o kay-qra kol comment.</p>');
+  const j = job(p.k);
+  open('@' + p.u, `<span class="k" style="background:${j.c}">${esc(j.n)}</span><p><b>${esc(p.n)}</b>: ${esc(p.t)}</p><p class="small">Kay-sken f ${esc(B.at(p.home).st.la)}</p><p class="small">L-camera kat-tba3o daba. Jerr l-khrita bach t7bes.</p>`);
+}
+function showBuilding(b) {
+  const o = owner(b.i), j = job(b.kind);
+  if (b.lock) return open(b.st.la + ': 9rib', `<p>Had zen9a kat-t7ell mnin y3emmer derb. Daba: <b>${SOKKAN.length} / 24</b> sakn.</p>${JOIN}`);
+  if (b.kind === 'mqaddem') return open("Dar l'Mqaddem", "<p>Hna kay-sken wld l'Mqaddem.</p>");
+  if (o) return open((j ? j.n : 'Dar') + ' · @' + o.u, `<p><b>${esc(o.n)}</b>: ${esc(o.t)}</p><p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p>`);
+  open(j ? j.n + ': khawi' : 'Dar khawya', `<p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p><p>Bghitiha?</p>` + JOIN + '<a class="cta" href="https://www.instagram.com/derb.ennass/">Sir l @derb.ennass</a>');
+}
+$('bPeople').onclick = () => {
+  open('Sokkan dyal derb', `<p class="small">${SOKKAN.length ? SOKKAN.length + ' sakn f derb.' : 'Derb ba9i khawi. L-lwlin li ghadi ydkhlo ghadi yban smiyathom hna.'}</p><div class="list">${people.map((p, i) => `<button class="li" type="button" data-i="${i}"><span class="dot" style="background:${p.look.c}"></span><b>${esc(p.k === 'mqaddem' ? "L'Mqaddem" : '@' + p.u)}</b><span class="small">${esc(p.k === 'mqaddem' ? 'Kay-3ref kolchi' : job(p.k).n)}</span></button>`).join('')}</div>`);
+  $('cb').querySelectorAll('.li').forEach(el => el.onclick = () => { state.follow = people.at(+el.dataset.i); camT.z = Math.max(camT.z, 1.3); showPerson(state.follow); });
+};
+$('bJoin').onclick = () => open('Dkhol derb', JOIN + '<p><b>Khdmat khawyin:</b></p>' + JOBS.map(j => { const used = SOKKAN.filter(s => s.k === j.k).length, left = Math.max(j.s - used, 0); return `<div class="row"><b>${esc(j.n)}</b><span class="small">${left ? left + ' / ' + j.s + ' khawyin' : 'T3emmrat'}</span><span class="bar"><i style="width:${Math.min(used / j.s, 1) * 100}%"></i></span></div>`; }).join('') + '<a class="cta" href="https://www.instagram.com/derb.ennass/">Sir l @derb.ennass</a>');
+
+$('find').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = $('q').value.trim().toLowerCase().replace(/^@/, '');
+  if (!q) { $('msg').textContent = 'Kteb l-username dyalek.'; return; }
+  const p = people.find(x => x.u.toLowerCase() === q);
+  if (!p) { $('msg').textContent = 'Ma l9inakch f derb… kteb comment f akhir 7al9a.'; setTimeout(() => $('msg').textContent = '', 4000); return; }
+  $('msg').textContent = ''; state.follow = p; camT.z = Math.max(camT.z, 1.4);
+  p.say = 'Ana hna!'; p.sayT = 4; showPerson(p);
+});
+
+// ---------- studio (ghi l t-tsswir) ----------
+const setEv = ev => { state.ev = ev; for (const p of people) { if (!p.hold) { p.path = []; p.wait = Math.random() * .8; } } talkT = .3; };
+const setTime = t => { state.time = t; for (const p of people) { if (!p.hold) { p.path = []; p.wait = Math.random(); } } };
+const cine = on => { state.cine = on; document.body.classList.toggle('cine', on); close(); };
+document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => setEv(b.dataset.ev));
+document.querySelectorAll('[data-time]').forEach(b => b.onclick = () => setTime(b.dataset.time));
+$('bCine').onclick = () => cine(true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (state.cine) cine(false); else close(); } });
+if (location.hash === '#studio') document.body.classList.add('studio');
+const P = u => people.find(p => p.u === u || (u === 'mqaddem' && p.k === 'mqaddem'));
+window.DERB = {
+  state, people, cam, camT, iso,
+  time: setTime, event: setEv, cine,
+  title: t => { state.title = t; },
+  chatter: on => { state.chatter = on; },
+  follow: u => { state.follow = u ? P(u) : null; },
+  look: (gx, gy, z, snap) => { state.follow = null; const [X, Y] = iso(gx, gy); camT.x = X; camT.y = Y; if (z) camT.z = z; if (snap) { cam.x = X; cam.y = Y; cam.z = camT.z; } },
+  zoom: (z, snap) => { camT.z = z; if (snap) cam.z = z; },
+  say: (u, text, secs) => { const p = P(u); if (p) { p.say = text; p.sayT = secs || 3.5; } },
+  go: (u, gx, gy) => { const p = P(u); if (p) { p.hold = [gx, gy]; p.path = bfs(Math.floor(p.gx), Math.floor(p.gy), gx, gy); p.wait = 99; } },
+  place: (u, gx, gy) => { const p = P(u); if (p) { p.gx = gx + .5; p.gy = gy + .5; p.path = []; p.hold = [gx, gy]; p.wait = 99; } },
+  free: u => { for (const p of people) if (!u || p.u === u) { p.hold = null; p.wait = .5; } },
+  manual: on => { state.manual = on; },
+  tick: dt => { update(dt); render(); }
+};
+
+resize();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
