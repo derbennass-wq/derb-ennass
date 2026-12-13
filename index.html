@@ -124,17 +124,28 @@ const COLORS = {byed:'#F3EADB', k7el:'#2A2420', '7mer':'#B83A2E', khder:'#2F7A4F
 // Derb kay-bda khawi. Zid hna kol sakn 9bel kol 7al9a.
 // lvl: 1 = dar 3adiya, 2 = dar mzyana (sta7 b ghras), 3 = riad (9obba khdra) -> upgrade l comments li 3jbouna
 // res:1 = dar m7jouza (commenta, ba9i ma dar follow): kat-ban mtfiya b 🔒
-const SOKKAN = [
-  {u:'droitenseignante', k:'coiffeur', t:'', home:9, lvl:1, look:{c:'#7A4E8C', h:'none', s:'#C68B59'}},
-  {u:'casawi_ibrahim', k:'msid', t:'', home:10, lvl:1, look:{c:'#F3EADB', h:'none', s:'#B9825A'}},
-  {u:'mohamed.el_masmoudi', k:'tbib', t:'', home:13, lvl:1, look:{c:'#F3EADB', h:'none', s:'#C68B59'}},
-  {u:'moham__________2012______mohae', k:'qahwa', t:'', home:1, lvl:1, look:{c:'#1F6B5C', h:'none', s:'#C68B59'}},
-  {u:'urs___zakaria', k:'jar', t:'', home:2, lvl:1, res:1, look:{c:'#6B5D50', h:'none', s:'#B9825A'}},
-  {u:'y1ssree', k:'hammam', t:'', home:7, lvl:1, res:1, look:{c:'#2F6E8C', h:'none', s:'#C68B59'}},
-  {u:'sana_bouhrist', k:'tbib', t:'', home:12, lvl:1, res:1, door:'#2F5E9E', look:{c:'#2F5E9E', h:'none', s:'#C68B59'}},
-  {u:'mareyouma_us', k:'tbib', t:'', home:14, lvl:1, res:1, look:{c:'#3E7D46', h:'none', s:'#C68B59'}},
-  {u:'mo.hamade632', k:'tbib', t:'', home:15, lvl:1, res:1, look:{c:'#3E7D46', h:'none', s:'#B9825A'}}
-];
+let SOKKAN = [];
+// SOKKAN kay-tchreb mn sokkan.json (kay-t-updata automatiquement mn t-tracker). Format: [{u, job, home, follow, deadline, door}]
+(function loadSokkan() {
+  const strip = t => String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/^ال/, '').trim();
+  const COL = {'ازرق':'#2F5E9E','أزرق':'#2F5E9E','اخضر':'#2F7A4F','أخضر':'#2F7A4F','احمر':'#B83A2E','أحمر':'#B83A2E','اصفر':'#E0A73A','أصفر':'#E0A73A','وردي':'#D98AA0','بنفسجي':'#7A4E8C','كحل':'#2A2420','أكحل':'#2A2420','ابيض':'#F3EADB','أبيض':'#F3EADB'};
+  const ALIAS = {'طبيبة':'tbib','طبيب':'tbib','حمام':'hammam','جار':'jar','قرآن':'msid','قران':'msid'};
+  let rows = [];
+  try { const x = new XMLHttpRequest(); x.open('GET', 'sokkan.json?v=' + Date.now(), false); x.send(); if (x.status === 200) rows = JSON.parse(x.responseText); } catch (e) {}
+  const now = Date.now(), used = new Set();
+  for (const r of rows) {
+    if (!r || !r.u || r.skip) continue;
+    const j = JOBS.find(j => strip(j.ar) === strip(r.job)) || {k: ALIAS[strip(r.job)] || 'jar'};
+    const res = !r.follow;
+    if (res && r.deadline && Date.parse(r.deadline) < now) continue; // 48h fatet: d-dar kat-rje3 khawya
+    let home = Number.isInteger(r.home) ? r.home : -1;
+    if (home < 0 || used.has(home)) home = KINDS.findIndex((kd, i) => kd === 'dar' && i < 24 && !used.has(i) && !rows.some(o => o && o.home === i));
+    if (home < 0) continue;
+    used.add(home);
+    const c = (JOBS.find(x => x.k === j.k) || {c:'#6B5D50'}).c;
+    SOKKAN.push({u: r.u, k: j.k, t: r.t || '', home, lvl: r.lvl || 1, res: res ? 1 : 0, door: COL[strip(r.door)] || r.door || undefined, look: {c: COL[strip(r.door)] || r.door || c, h: r.h || 'none', s: '#C68B59'}});
+  }
+})();
 const STAR = ''; // username dyal star dyal simana (khawi = '?')
 const SPONSOR = 'بلاصة للإشهار';
 const MQ = {u:"L'Mqaddem", n:"Wld l'Mqaddem", k:'mqaddem', t:'Ana 3arf.', home:23, look:{c:'#1E1A17', h:'none', s:'#C68B59', gold:1}};

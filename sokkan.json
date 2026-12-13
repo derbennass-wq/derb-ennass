@@ -1,0 +1,11 @@
+[
+ {"u":"droitenseignante","job":"الحلاق","home":9,"follow":true},
+ {"u":"casawi_ibrahim","job":"المسيد","home":10,"follow":true},
+ {"u":"mohamed.el_masmoudi","job":"الطبيب","home":13,"follow":true},
+ {"u":"moham__________2012______mohae","job":"القهوة","home":1,"follow":true},
+ {"u":"sana_bouhrist","job":"الطبيبة","home":12,"follow":false,"deadline":"2026-12-15T13:20:00Z","door":"أزرق"},
+ {"u":"mareyouma_us","job":"الطبيب","home":14,"follow":false,"deadline":"2026-12-15T13:20:00Z"},
+ {"u":"mo.hamade632","job":"الطبيب","home":15,"follow":false,"deadline":"2026-12-15T13:20:00Z"},
+ {"u":"y1ssree","job":"الحمام","home":7,"follow":false,"deadline":"2026-12-15T13:20:00Z"},
+ {"u":"urs___zakaria","job":"الجار","home":2,"follow":false,"deadline":"2026-12-15T13:20:00Z"}
+]
