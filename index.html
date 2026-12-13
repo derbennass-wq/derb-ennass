@@ -99,14 +99,15 @@ const JOBS = [
   {k:'ferran', ar:'الفرّان', n:'Ferran', s:1, c:'#B9822A'},
   {k:'hammam', ar:'الحمّام', n:"Moul l-hammam", s:1, c:'#2F6E8C'},
   {k:'coiffeur', ar:'الحلاق', n:'Coiffeur', s:1, c:'#7A4E8C'},
-  {k:'tbib', ar:'الطبيب', n:'Tbib dyal derb', s:1, c:'#3E7D46'},
+  {k:'tbib', ar:'الطبيب', n:'Tbib dyal derb', s:4, c:'#3E7D46'},
+  {k:'msid', ar:'المسيد', n:'L-msid', s:1, c:'#2E6B4A'},
   {k:'3sas', ar:'العساس', n:'3sas', s:3, c:'#4A413A'},
   {k:'tlmid', ar:'التلميذ', n:'Tlmid', s:5, c:'#C0563A'},
   {k:'jar', ar:'الجار', n:'Jar', s:10, c:'#6B5D50'}
 ];
 const KINDS = [
   'hanout','qahwa','dar','dar','ferran','dar','dar','hammam',
-  'dar','coiffeur','dar','dar','dar','tbib','dar','dar',
+  'dar','coiffeur','msid','dar','dar','tbib','dar','dar',
   'dar','dar','dar','dar','dar','dar','dar','mqaddem',
   'dar','dar','dar','dar','dar','dar','dar','dar'
 ];
@@ -122,7 +123,18 @@ const COLORS = {byed:'#F3EADB', k7el:'#2A2420', '7mer':'#B83A2E', khder:'#2F7A4F
 // SOKKAN: u, n, k, t, home (0-31), lvl (1-3), look {c, h: hijab|cap|none, hc, s}
 // Derb kay-bda khawi. Zid hna kol sakn 9bel kol 7al9a.
 // lvl: 1 = dar 3adiya, 2 = dar mzyana (sta7 b ghras), 3 = riad (9obba khdra) -> upgrade l comments li 3jbouna
-const SOKKAN = [];
+// res:1 = dar m7jouza (commenta, ba9i ma dar follow): kat-ban mtfiya b 🔒
+const SOKKAN = [
+  {u:'droitenseignante', k:'coiffeur', t:'', home:9, lvl:1, look:{c:'#7A4E8C', h:'none', s:'#C68B59'}},
+  {u:'casawi_ibrahim', k:'msid', t:'', home:10, lvl:1, look:{c:'#F3EADB', h:'none', s:'#B9825A'}},
+  {u:'mohamed.el_masmoudi', k:'tbib', t:'', home:13, lvl:1, look:{c:'#F3EADB', h:'none', s:'#C68B59'}},
+  {u:'moham__________2012______mohae', k:'qahwa', t:'', home:1, lvl:1, res:1, look:{c:'#1F6B5C', h:'none', s:'#C68B59'}},
+  {u:'urs___zakaria', k:'jar', t:'', home:2, lvl:1, res:1, look:{c:'#6B5D50', h:'none', s:'#B9825A'}},
+  {u:'y1ssree', k:'hammam', t:'', home:7, lvl:1, res:1, look:{c:'#2F6E8C', h:'none', s:'#C68B59'}},
+  {u:'sana_bouhrist', k:'tbib', t:'', home:12, lvl:1, res:1, door:'#2F5E9E', look:{c:'#2F5E9E', h:'none', s:'#C68B59'}},
+  {u:'mareyouma_us', k:'tbib', t:'', home:14, lvl:1, res:1, look:{c:'#3E7D46', h:'none', s:'#C68B59'}},
+  {u:'mo.hamade632', k:'tbib', t:'', home:15, lvl:1, res:1, look:{c:'#3E7D46', h:'none', s:'#B9825A'}}
+];
 const STAR = ''; // username dyal star dyal simana (khawi = '?')
 const SPONSOR = 'بلاصة للإشهار';
 const MQ = {u:"L'Mqaddem", n:"Wld l'Mqaddem", k:'mqaddem', t:'Ana 3arf.', home:23, look:{c:'#1E1A17', h:'none', s:'#C68B59', gold:1}};
@@ -166,7 +178,7 @@ const LAMPS = B.filter(b => !b.lock && b.i % 2 === 0).sort((a, c) => Math.hypot(
 const lampOn = b => state.lampsLit === Infinity || LAMPS.indexOf(b.i) > -1 && LAMPS.indexOf(b.i) < state.lampsLit;
 
 // ---------- characters ----------
-const people = [...SOKKAN, MQ].map((s, i) => {
+const people = [...SOKKAN.filter(s => !s.res), MQ].map((s, i) => {
   const b = B.at(s.home);
   return {...s, gx: b.door[0] + .5, gy: b.door[1] + .5, path: [], wait: i * .7, say: '', sayT: 0, hold: null};
 });
@@ -186,7 +198,8 @@ function bfs(sx, sy, tx, ty) {
   return out;
 }
 const rnd = a => a.at(Math.floor(Math.random() * a.length));
-const state = {time:'day', ev:'normal', follow:null, cine:false, chatter:true, title:'', manual:false, lampsLit:Infinity, qmarks:false};
+const state = {time:'day', ev:'normal', follow:null, cine:false, chatter:true, title:'', manual:false, lampsLit:Infinity, qmarks:false, homesLit:null, locks:true};
+const homeLit = i => { const o = owner(i); return !!o && !o.res && (state.homesLit === null || state.homesLit.includes(i)); };
 
 function pickTarget(p) {
   if (p.hold) return p.hold;
@@ -286,10 +299,10 @@ function drawBuilding(b) {
     ctx.fillStyle = '#F3EADB'; ctx.font = '700 10px "Reem Kufi",Cairo,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(shop.ar, 32, -h + 24);
     ctx.fillStyle = '#2E6B4A'; ctx.beginPath(); ctx.moveTo(2, -40); ctx.lineTo(62, -40); ctx.lineTo(58, -46); ctx.lineTo(6, -46); ctx.closePath(); ctx.fill();
   } else {
-    ctx.fillStyle = o ? job(o.k).c : b.kind === 'mqaddem' ? '#1E1A17' : '#6B4A2E'; archP(32, 18, 32); ctx.fill();
+    ctx.fillStyle = o && o.res ? '#3A2A1E' : o ? (o.door || job(o.k).c) : b.kind === 'mqaddem' ? '#1E1A17' : '#6B4A2E'; archP(32, 18, 32); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.25)'; for (const [u, v] of [[27,-14],[37,-14],[27,-22],[37,-22]]) ctx.fillRect(u, v, 1.6, 1.6);
     ctx.fillStyle = '#2E6B4A'; ctx.fillRect(20, -40, 24, 3);
-    const win = lit() && state.lampsLit === Infinity ? '#F0C060' : '#3A302A';
+    const win = lit() && (homeLit(b.i) || (state.lampsLit === Infinity && !(o && o.res))) ? '#F0C060' : '#3A302A';
     for (const u of [12, 52]) { ctx.fillStyle = '#2E6B4A'; ctx.fillRect(u - 6, -h + 16, 12, 16); ctx.fillStyle = win; ctx.fillRect(u - 4, -h + 18, 8, 12); }
     if (b.kind === 'mqaddem') { ctx.fillStyle = '#E0A73A'; ctx.fillRect(8, -h + 36, 48, 11); ctx.fillStyle = '#1E1A17'; ctx.font = '700 9.5px "Reem Kufi",Cairo,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('دار المقدم', 32, -h + 45); }
   }
@@ -371,7 +384,8 @@ function lights() {
     const all = state.lampsLit === Infinity;
     for (const b of B) { if (b.lock) continue; const [X, Y] = iso(b.x, b.y + b.d); if (b.i % 2 === 0 && lampOn(b)) glow(X + 5, Y + 2.5 - 44, 85); if (all) glow(X + 32, Y + 16 - 16, 40); }
     if (all) { const [fx, fy] = iso(10, 12.5); glow(fx, fy - 10, 90); }
-    else for (const p of people) { const [X, Y] = iso(p.gx, p.gy); glow(X, Y - 20, 30); }
+    if (!all) for (const b of B) if (homeLit(b.i)) { const [X, Y] = iso(b.x + 1, b.y + b.d); glow(X, Y - 18, 70); glow(X, Y - 30, 34); }
+    else for (const p of people) { if (p.hidden) continue; const [X, Y] = iso(p.gx, p.gy); glow(X, Y - 20, 30); }
     if (state.ev === '3ers') { const [X, Y] = iso(12, 12); glow(X, Y - 40, 200); }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lc, 0, 0);
@@ -429,6 +443,7 @@ function render() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const showTags = cam.z > .55;
   if (state.qmarks) for (const b of B) { if (b.lock || b.kind === 'mqaddem' || owner(b.i) || !(b.i % 2 === 0 && lampOn(b))) continue; const [X, Y] = iso(b.x + 1, b.y + b.d); tag(X, Y - 46, '؟', true); }
+  if (state.locks && showTags) for (const s of SOKKAN) { if (!s.res) continue; const b = B.at(s.home), [X, Y] = iso(b.x + 1, b.y + b.d); tag(X, Y - 46, '🔒 @' + s.u, false); }
   for (const p of people) {
     if (p.hidden) continue;
     const [X, Y] = iso(p.gx, p.gy), strong = p === state.follow;
@@ -478,13 +493,14 @@ $('cx').onclick = close;
 function showPerson(p) {
   if (p.k === 'mqaddem') return open("Wld l'Mqaddem", '<p>Bbah tqa3ed, o howa li khda l-khedma. Kay-3ref kolchi, o kay-qra kol comment.</p>');
   const j = job(p.k);
-  open('@' + p.u, `<span class="k" style="background:${j.c}">${esc(j.n)}</span><p><b>${esc(p.n)}</b>: ${esc(p.t)}</p><p class="small">Kay-sken f ${esc(B.at(p.home).st.la)}</p><p class="small">L-camera kat-tba3o daba. Jerr l-khrita bach t7bes.</p>`);
+  open('@' + p.u, `<span class="k" style="background:${j.c}">${esc(j.n)}</span><p><b>${esc(j.ar)}</b>${p.t ? ': ' + esc(p.t) : ''}</p><p class="small">Kay-sken f ${esc(B.at(p.home).st.la)}</p><p class="small">L-camera kat-tba3o daba. Jerr l-khrita bach t7bes.</p>`);
 }
 function showBuilding(b) {
   const o = owner(b.i), j = job(b.kind);
   if (b.lock) return open(b.st.la + ': 9rib', `<p>Had zen9a kat-t7ell mnin y3emmer derb. Daba: <b>${SOKKAN.length} / 24</b> sakn.</p>${JOIN}`);
   if (b.kind === 'mqaddem') return open("Dar l'Mqaddem", "<p>Hna kay-sken wld l'Mqaddem.</p>");
-  if (o) return open((j ? j.n : 'Dar') + ' · @' + o.u, `<p><b>${esc(o.n)}</b>: ${esc(o.t)}</p><p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p>`);
+  if (o && o.res) return open('🔒 Dar m7jouza · @' + o.u, `<p>Had d-dar m7jouza l <b>@${esc(o.u)}</b> (${esc(job(o.k).ar)}). D-dow dyalha kay-ch3el ghir mnin ydir follow l @derb.ennass.</p><a class="cta" href="https://www.instagram.com/derb.ennass/">Sir l @derb.ennass</a>`);
+  if (o) return open((j ? j.n : 'Dar') + ' · @' + o.u, `<p><b>${esc(job(o.k).ar)}</b>${o.t ? ': ' + esc(o.t) : ''}</p><p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p>`);
   open(j ? j.n + ': khawi' : 'Dar khawya', `<p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p><p>Bghitiha?</p>` + JOIN + '<a class="cta" href="https://www.instagram.com/derb.ennass/">Sir l @derb.ennass</a>');
 }
 $('bPeople').onclick = () => {
@@ -528,6 +544,8 @@ window.DERB = {
   manual: on => { state.manual = on; },
   lamps: n => { state.lampsLit = n; },
   qmarks: on => { state.qmarks = on; },
+  homes: a => { state.homesLit = a; },
+  locks: on => { state.locks = on; },
   add: (s, hidden) => { SOKKAN.push(s); const b = B.at(s.home); const p = {...s, gx: b.door[0] + .5, gy: b.door[1] + .5, path: [], wait: 99, say: '', sayT: 0, hold: [b.door[0], b.door[1]], hidden: !!hidden}; people.push(p); return p; },
   show: u => { const p = P(u); if (p) p.hidden = false; },
   LAMPS,
