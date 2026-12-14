@@ -111,7 +111,7 @@ const KINDS = [
   'dar','dar','dar','dar','dar','dar','dar','mqaddem',
   'dar','dar','dar','dar','dar','dar','dar','dar'
 ];
-const OPEN2 = false; // zen9a 2: true mnin y3emmer derb
+const OPEN2 = true; // zen9a 2: true mnin y3emmer derb
 // Smiyat zna9 (kol zen9a jdida kat-akhod smiya)
 const ZNA9 = [
   {la:'Zen9at L-Fnar', ar:'زنقة الفنار', y:5},
@@ -136,14 +136,14 @@ let SOKKAN = [];
   for (const r of rows) {
     if (!r || !r.u || r.skip) continue;
     const j = JOBS.find(j => strip(j.ar) === strip(r.job)) || {k: ALIAS[strip(r.job)] || 'jar'};
-    const res = !r.follow;
+    const res = !r.follow && r.status !== 'Lit';
     if (res && r.deadline && Date.parse(r.deadline) < now) continue; // 48h fatet: d-dar kat-rje3 khawya
     let home = Number.isInteger(r.home) ? r.home : -1;
-    if (home < 0 || used.has(home)) home = KINDS.findIndex((kd, i) => kd === 'dar' && i < 24 && !used.has(i) && !rows.some(o => o && o.home === i));
+    if (home < 0 || used.has(home)) home = KINDS.findIndex((kd, i) => kd === 'dar' && i < (OPEN2 ? 32 : 24) && !used.has(i) && !rows.some(o => o && o.home === i));
     if (home < 0) continue;
     used.add(home);
     const c = (JOBS.find(x => x.k === j.k) || {c:'#6B5D50'}).c;
-    SOKKAN.push({u: r.u, k: j.k, t: r.t || '', home, lvl: r.lvl || 1, res: res ? 1 : 0, door: COL[strip(r.door)] || r.door || undefined, look: {c: COL[strip(r.door)] || r.door || c, h: r.h || 'none', s: '#C68B59'}});
+    SOKKAN.push({u: r.u, k: j.k, jt: r.job || '', t: r.t || '', home, lvl: r.lvl || 1, res: res ? 1 : 0, door: COL[strip(r.door)] || r.door || undefined, look: {c: COL[strip(r.door)] || r.door || c, h: r.h || 'none', hc: r.hc, s: '#C68B59'}});
   }
 })();
 const STAR = ''; // username dyal star dyal simana (khawi = '?')
@@ -504,14 +504,14 @@ $('cx').onclick = close;
 function showPerson(p) {
   if (p.k === 'mqaddem') return open("Wld l'Mqaddem", '<p>Bbah tqa3ed, o howa li khda l-khedma. Kay-3ref kolchi, o kay-qra kol comment.</p>');
   const j = job(p.k);
-  open('@' + p.u, `<span class="k" style="background:${j.c}">${esc(j.n)}</span><p><b>${esc(j.ar)}</b>${p.t ? ': ' + esc(p.t) : ''}</p><p class="small">Kay-sken f ${esc(B.at(p.home).st.la)}</p><p class="small">L-camera kat-tba3o daba. Jerr l-khrita bach t7bes.</p>`);
+  open('@' + p.u, `<span class="k" style="background:${j.c}">${esc(j.n)}</span><p><b>${esc(p.jt || j.ar)}</b>${p.t ? ': ' + esc(p.t) : ''}</p><p class="small">Kay-sken f ${esc(B.at(p.home).st.la)}</p><p class="small">L-camera kat-tba3o daba. Jerr l-khrita bach t7bes.</p>`);
 }
 function showBuilding(b) {
   const o = owner(b.i), j = job(b.kind);
   if (b.lock) return open(b.st.la + ': 9rib', `<p>Had zen9a kat-t7ell mnin y3emmer derb. Daba: <b>${SOKKAN.length} / 24</b> sakn.</p>${JOIN}`);
   if (b.kind === 'mqaddem') return open("Dar l'Mqaddem", "<p>Hna kay-sken wld l'Mqaddem.</p>");
   if (o && o.res) return open('🔒 Dar m7jouza · @' + o.u, `<p>Had d-dar m7jouza l <b>@${esc(o.u)}</b> (${esc(job(o.k).ar)}). D-dow dyalha kay-ch3el ghir mnin ydir follow l @derb.ennass.</p><a class="cta" href="https://www.instagram.com/derb.ennass/">Sir l @derb.ennass</a>`);
-  if (o) return open((j ? j.n : 'Dar') + ' · @' + o.u, `<p><b>${esc(job(o.k).ar)}</b>${o.t ? ': ' + esc(o.t) : ''}</p><p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p>`);
+  if (o) return open((j ? j.n : 'Dar') + ' · @' + o.u, `<p><b>${esc(o.jt || job(o.k).ar)}</b>${o.t ? ': ' + esc(o.t) : ''}</p><p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p>`);
   open(j ? j.n + ': khawi' : 'Dar khawya', `<p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p><p>Bghitiha?</p>` + JOIN + '<a class="cta" href="https://www.instagram.com/derb.ennass/">Sir l @derb.ennass</a>');
 }
 $('bPeople').onclick = () => {
