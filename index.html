@@ -109,6 +109,7 @@ const KINDS = [
   'hanout','qahwa','dar','dar','ferran','dar','dar','hammam',
   'dar','coiffeur','msid','dar','dar','tbib','dar','dar',
   'dar','dar','dar','dar','dar','dar','dar','mqaddem',
+  'dar','dar','dar','dar','dar','dar','dar','sirr',
   'dar','dar','dar','dar','dar','dar','dar','dar'
 ];
 const OPEN2 = true; // zen9a 2: true mnin y3emmer derb
@@ -117,7 +118,14 @@ const ZNA9 = [
   {la:'Zen9at L-Fnar', ar:'زنقة الفنار', y:5},
   {la:'Zen9at Nafoura', ar:'زنقة النافورة', y:11},
   {la:'Zen9at L-Lymoun', ar:'زنقة الليمون', y:17},
-  {la:'Zen9at L-Jdad', ar:'زنقة الجدد', y:23}
+  {la:'Zen9at L-Jdad', ar:'زنقة الجدد', y:23},
+  {la:'Zen9at L-Ward', ar:'زنقة الورد', y:29},
+  {la:'Zen9at N-Na3na3', ar:'زنقة النعناع', y:35},
+  {la:'Zen9at S-Sbbaghin', ar:'زنقة الصباغين', y:41},
+  {la:'Zen9at L-Yasmine', ar:'زنقة الياسمين', y:47},
+  {la:'Zen9at L-9mar', ar:'زنقة القمر', y:53},
+  {la:'Zen9at L-Bhar', ar:'زنقة البحر', y:59},
+  {la:'Zen9at L-Kharroub', ar:'زنقة الخروب', y:65}
 ];
 const COLORS = {byed:'#F3EADB', k7el:'#2A2420', '7mer':'#B83A2E', khder:'#2F7A4F', zre9:'#2F5E9E', sfer:'#E0A73A', bnafsaji:'#7A4E8C', rmadi:'#8A8580', qehwi:'#7A5232', wardi:'#D98AA0', limouni:'#C8A93A'};
 // SOKKAN: u, n, k, t, home (0-31), lvl (1-3), look {c, h: hijab|cap|none, hc, s}
@@ -132,6 +140,8 @@ let SOKKAN = [];
   const ALIAS = {'طبيبة':'tbib','طبيب':'tbib','حمام':'hammam','جار':'jar','قرآن':'msid','قران':'msid'};
   let rows = [];
   try { const x = new XMLHttpRequest(); x.open('GET', 'sokkan.json?v=' + Date.now(), false); x.send(); if (x.status === 200) rows = JSON.parse(x.responseText); } catch (e) {}
+  const live = rows.filter(r => r && r.u && !r.skip).length;
+  while (KINDS.filter(k => k === 'dar').length < live + 4 && KINDS.length < ZNA9.length * 8) KINDS.push(...Array(8).fill('dar'));
   const now = Date.now(), used = new Set();
   for (const r of rows) {
     if (!r || !r.u || r.skip) continue;
@@ -139,7 +149,7 @@ let SOKKAN = [];
     const res = !r.follow && r.status !== 'Lit';
     if (res && r.deadline && Date.parse(r.deadline) < now) continue; // 48h fatet: d-dar kat-rje3 khawya
     let home = Number.isInteger(r.home) ? r.home : -1;
-    if (home < 0 || used.has(home)) home = KINDS.findIndex((kd, i) => kd === 'dar' && i < (OPEN2 ? 32 : 24) && !used.has(i) && !rows.some(o => o && o.home === i));
+    if (home < 0 || used.has(home)) home = KINDS.findIndex((kd, i) => kd === 'dar' && i < (OPEN2 ? KINDS.length : 24) && !used.has(i) && !rows.some(o => o && o.home === i));
     if (home < 0) continue;
     used.add(home);
     const c = (JOBS.find(x => x.k === j.k) || {c:'#6B5D50'}).c;
@@ -162,7 +172,7 @@ const lc = document.createElement('canvas'), lctx = lc.getContext('2d');
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const job = k => JOBS.find(j => j.k === k);
-const TW = 64, TH = 32, W = 20, H = 26;
+const TW = 64, TH = 32, W = 20, H = 2 + 6 * Math.ceil(KINDS.length / 8);
 const iso = (gx, gy) => [(gx - gy) * TW / 2, (gx + gy) * TH / 2];
 const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const ch = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
 const JOIN = `<p><b>Kifach tdkhol derb:</b> tabe3 @derb.ennass, o kteb f comment dyal akhir 7al9a:</p>
@@ -174,13 +184,13 @@ const TREES = [[4,7],[14,7],[2,13],[17,13],[5,19],[14,19]];
 const FOUNTAIN = [[9,12],[10,12]];
 const blocked = new Set([...TREES, ...FOUNTAIN].map(([x, y]) => y * W + x));
 const walk = (x, y) => x >= 0 && x < W && y >= 0 && y < H && !blocked.has(y * W + x) && (
-  (y >= 5 && y <= 7) || (y >= 11 && y <= 13) || (y >= 17 && y <= 19) || (OPEN2 && y >= 23 && y <= 25) ||
-  ((x === 0 || x === 9 || x === 10 || x === 19) && y >= 5 && y <= (OPEN2 ? 25 : 19)));
+  (y >= 5 && y <= 7) || (y >= 11 && y <= 13) || (y >= 17 && y <= 19) || (OPEN2 && y >= 23 && (y - 5) % 6 <= 2) ||
+  ((x === 0 || x === 9 || x === 10 || x === 19) && y >= 5 && y <= (OPEN2 ? H - 1 : 19)));
 const WALK = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (walk(x, y)) WALK.push([x, y]);
 const WALLS = ['#F4EFE6','#EFE6D6','#F2EADF','#EAE1D0','#F6F1E8'];
 const B = KINDS.map((kind, i) => {
   const r = Math.floor(i / 8), c = i % 8;
-  const x = [1,3,5,7,11,13,15,17].at(c), y = [2,8,14,20].at(r), lock = r === 3 && !OPEN2;
+  const x = [1,3,5,7,11,13,15,17].at(c), y = 2 + 6 * r, lock = r >= 3 && !OPEN2;
   const lv = (SOKKAN.find(s => s.home === i) || {}).lvl || 1;
   return {i, kind, x, y, w:2, d:3, lock, lv, st: ZNA9.at(r), h: lock ? 12 : (kind === 'dar' ? 58 + (i * 13) % 28 : 62) + (lv - 1) * 16, wall: WALLS.at(i % WALLS.length), door:[x, y + 3]};
 });
@@ -310,7 +320,8 @@ function drawBuilding(b) {
     ctx.fillStyle = '#F3EADB'; ctx.font = '700 10px "Reem Kufi",Cairo,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(shop.ar, 32, -h + 24);
     ctx.fillStyle = '#2E6B4A'; ctx.beginPath(); ctx.moveTo(2, -40); ctx.lineTo(62, -40); ctx.lineTo(58, -46); ctx.lineTo(6, -46); ctx.closePath(); ctx.fill();
   } else {
-    ctx.fillStyle = o && o.res ? '#3A2A1E' : o ? (o.door || job(o.k).c) : b.kind === 'mqaddem' ? '#1E1A17' : '#6B4A2E'; archP(32, 18, 32); ctx.fill();
+    if (b.kind === 'sirr') { ctx.fillStyle = '#14100D'; archP(32, 18, 32); ctx.fill(); ctx.strokeStyle = '#8A2A22'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(18, -6); ctx.lineTo(46, -28); ctx.moveTo(46, -6); ctx.lineTo(18, -28); ctx.stroke(); ctx.fillStyle = '#C9A24A'; ctx.fillRect(29, -18, 6, 6); }
+    else { ctx.fillStyle = o && o.res ? '#3A2A1E' : o ? (o.door || job(o.k).c) : b.kind === 'mqaddem' ? '#1E1A17' : '#6B4A2E'; archP(32, 18, 32); ctx.fill(); }
     ctx.fillStyle = 'rgba(0,0,0,.25)'; for (const [u, v] of [[27,-14],[37,-14],[27,-22],[37,-22]]) ctx.fillRect(u, v, 1.6, 1.6);
     ctx.fillStyle = '#2E6B4A'; ctx.fillRect(20, -40, 24, 3);
     const win = lit() && (homeLit(b.i) || (state.lampsLit === Infinity && !(o && o.res))) ? '#F0C060' : '#3A302A';
@@ -454,6 +465,7 @@ function render() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const showTags = cam.z > .55;
   if (state.qmarks) for (const b of B) { if (b.lock || b.kind === 'mqaddem' || owner(b.i) || !(b.i % 2 === 0 && lampOn(b))) continue; const [X, Y] = iso(b.x + 1, b.y + b.d); tag(X, Y - 46, '؟', true); }
+  if (showTags) { const b = B.find(b => b.kind === 'sirr'); if (b) { const [X, Y] = iso(b.x + 1, b.y + b.d); tag(X, Y - 46, '🔒 ؟', true); } }
   if (state.locks && showTags) for (const s of SOKKAN) { if (!s.res) continue; const b = B.at(s.home), [X, Y] = iso(b.x + 1, b.y + b.d); tag(X, Y - 46, '🔒 @' + s.u, false); }
   for (const p of people) {
     if (p.hidden) continue;
@@ -509,6 +521,7 @@ function showPerson(p) {
 function showBuilding(b) {
   const o = owner(b.i), j = job(b.kind);
   if (b.lock) return open(b.st.la + ': 9rib', `<p>Had zen9a kat-t7ell mnin y3emmer derb. Daba: <b>${SOKKAN.length} / 24</b> sakn.</p>${JOIN}`);
+  if (b.kind === 'sirr') return open('الباب اللي ما تحلّش', '<p>Ma 7ta wa7ed 3arf chno mor had l-bab… 7ta l\'Mqaddem.</p>');
   if (b.kind === 'mqaddem') return open("Dar l'Mqaddem", "<p>Hna kay-sken wld l'Mqaddem.</p>");
   if (o && o.res) return open('🔒 Dar m7jouza · @' + o.u, `<p>Had d-dar m7jouza l <b>@${esc(o.u)}</b> (${esc(job(o.k).ar)}). D-dow dyalha kay-ch3el ghir mnin ydir follow l @derb.ennass.</p><a class="cta" href="https://www.instagram.com/derb.ennass/">Sir l @derb.ennass</a>`);
   if (o) return open((j ? j.n : 'Dar') + ' · @' + o.u, `<p><b>${esc(o.jt || job(o.k).ar)}</b>${o.t ? ': ' + esc(o.t) : ''}</p><p class="small">${esc(b.st.la)} · ${esc(b.st.ar)}</p>`);
@@ -524,7 +537,7 @@ $('find').addEventListener('submit', e => {
   e.preventDefault();
   const q = $('q').value.trim().toLowerCase().replace(/^@/, '');
   if (!q) { $('msg').textContent = 'Kteb l-username dyalek.'; return; }
-  const p = people.find(x => x.u.toLowerCase() === q);
+  const p = people.find(x => x.u.toLowerCase() === q) || people.find(x => x.k !== 'mqaddem' && x.u.toLowerCase().includes(q));
   if (!p) { $('msg').textContent = 'Ma l9inakch f derb… kteb comment f akhir 7al9a.'; setTimeout(() => $('msg').textContent = '', 4000); return; }
   $('msg').textContent = ''; state.follow = p; camT.z = Math.max(camT.z, 1.4);
   p.say = 'Ana hna!'; p.sayT = 4; showPerson(p);
